@@ -36,6 +36,7 @@ RUNS_DIR = config.ROOT / "experiments" / "runs"
 
 
 def parse_args() -> argparse.Namespace:
+    """Command-line options; the defaults train a plain HOG + linear SVM, see README."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--task", choices=("occupancy", "pieces", "both"), default="both")
     parser.add_argument("--name", default="hog_svm",
@@ -121,6 +122,7 @@ def train_task(task: str, args: argparse.Namespace) -> dict:
 
 
 def main() -> None:
+    """Train each requested task, saving its model and writing its log to experiments/runs/."""
     args = parse_args()
     config.set_seed()
     tasks = ("occupancy", "pieces") if args.task == "both" else (args.task,)

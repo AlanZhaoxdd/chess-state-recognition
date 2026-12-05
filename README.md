@@ -114,6 +114,23 @@ Results are printed and saved to `experiments/runs/<name>.json`.
 3. Register it in `chessrec/registry.py`.
 4. Run `scripts/evaluate.py` with your name for that stage and `oracle` for the rest.
 
+### Package B: hand-crafted features + SVM
+
+The final model is `hog_svm_jitter`. Trained models are not committed, so retrain them first; they need the scikit-learn version pinned in `requirements.txt`.
+
+```bash
+python scripts/export_jittered_squares.py --split train --sigma 8 --copies 1   # extra crops cut with jittered corners
+python scripts/train_classical.py --task pieces --name hog_svm_jitter --features hog lbp colour --kernel nystroem --C 10 --hog-cell 12 --extra-squares-dir data/squares_jitter8
+python scripts/train_classical.py --task occupancy --name hog_svm_jitter --features hog lbp colour --kernel nystroem --C 10 --hog-cell 8 --max-boards 1000 --extra-squares-dir data/squares_jitter8
+python scripts/evaluate.py --occupancy hog_svm_jitter --pieces hog_svm_jitter   # add --split test for the test set
+python scripts/classical_ablation.py --task pieces                              # feature and kernel ablation on val
+python scripts/classical_ablation.py --task occupancy --max-boards 1000
+python scripts/classical_robustness.py --occupancy hog_svm_jitter --pieces hog_svm_jitter   # noisy corners on val
+python scripts/plot_classical.py --failures                                     # figures from experiments/results/
+```
+
+`hog_svm` uses the same settings without `--extra-squares-dir`. The defaults of `train_classical.py` train a plain HOG + linear SVM, so pass the options above.
+
 ## Lecture techniques used
 
 The report has to say which lecture techniques we use, so update this table when something is done.

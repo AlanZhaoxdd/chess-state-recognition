@@ -50,6 +50,7 @@ def noisy_corners(corners: np.ndarray, sigma: float, board: int) -> np.ndarray:
 
 
 def main() -> None:
+    """Evaluate the classifiers on noisy ground-truth corners for each sigma and write the tables."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--split", default="val")
     parser.add_argument("--sigmas", nargs="+", type=float, default=[0, 4, 8, 12],
