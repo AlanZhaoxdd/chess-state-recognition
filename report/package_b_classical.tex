@@ -1,5 +1,6 @@
-% Package B: hand-crafted features + SVM. Compact section for the group report.
-% Copy experiments/results/classical_robustness_val.pdf next to the report.
+% Hand-crafted features + SVM (work package B), written for Section 4 of the group report.
+% Upload experiments/results/classical_robustness_val.pdf next to the main .tex file.
+% Terms follow the group report: "the localiser" is package A, "the full pipeline" is A + B.
 % Every number comes from a file in experiments/results/ or from the data; the
 % comment before each paragraph names the sources. As in chessrec/evaluation.py,
 % piece accuracy is measured on squares that are occupied and were also
@@ -13,16 +14,16 @@
 % 2000 Nystroem components, C=10, first 1000 boards, 64,000 clean + 64,000 jittered crops)
 % the first 1000 training boards vs all 4400: camera angle 51.9 +- 4.3 deg in both,
 % flash lighting 49.1% vs 49.6%, pieces per board 21.48 vs 21.43
-Package B classifies each square crop of the warped board as empty or occupied and then as one of 12 piece types. Piece crops extend upwards, since a warped standing piece leans into the squares behind, and are resized to 64$\times$128 pixels; occupancy crops are 64$\times$64. Each crop is described by HOG, similar to the SIFT descriptor, with 12-pixel cells for pieces and 8-pixel ones for occupancy; uniform LBP texture histograms; and HSV colour histograms on a grid three cells across and six down, as in the lectures. Features are standardised on the training set, then each type is divided by the square root of its dimension, so each has a total variance of one. The one-vs-rest SVMs use an RBF kernel, both from the lectures, with $\gamma=1/3$, the inverse of the three types' combined variance. Classes are weighted by inverse frequency, as pawns outnumber queens by more than eight to one. Exact kernel SVMs scale poorly to 94,299 clean plus 94,289 jittered piece crops, so we use a Nystr\"om approximation with 2,000 landmarks and a linear SVM; this approximation, the class weights, LBP, the feature weighting and the corner jittering described below go beyond the lectures. We chose $C=10$ for pieces, as it gave a higher validation mean recall than $C=30$. The occupancy classifier shares these feature types, kernel approximation, class weights, $C$ and jittering, but to save time uses only the first 1,000 of the 4,400 training boards, which closely match the full set in camera angle, lighting and piece count.
+In the hand-crafted version, one SVM labels each square crop as empty or occupied and a second assigns one of the 12 piece types to each occupied square. For feature extraction, piece crops are resized to $64 \times 128$ pixels and occupancy crops to $64 \times 64$. Each crop is described by HOG, similar to the SIFT descriptor, with 12-pixel cells for pieces and 8-pixel ones for occupancy; uniform LBP texture histograms; and HSV colour histograms on a grid three cells across and six down, as in the lectures. Features are standardised on the training set, then each type is divided by the square root of its dimension, so each has a total variance of one. The one-vs-rest SVMs use an RBF kernel, both from the lectures, with $\gamma=1/3$, the inverse of the three types' combined variance. Exact kernel SVMs scale poorly to 94,299 clean plus 94,289 jittered piece crops, so we use a Nystr\"om approximation with 2,000 landmarks and a linear SVM; this approximation, the class weights, LBP, the feature weighting and the corner-jitter augmentation described below go beyond the lectures. We chose $C=10$ for pieces, as it gave a higher validation mean recall than $C=30$. The occupancy classifier shares these feature types, kernel approximation, class weights, $C$ and jittering, but to save time uses only the first 1,000 of the 4,400 training boards, which closely match the full set in camera angle, lighting and piece count.
 
 % classical_ablation_pieces.json (linear SVM: C in {1, 10}, 10 chosen on val accuracy; feature lengths
 % 4,316 with 8-pixel HOG cells, 1,832 with 12-pixel cells); val_oracle_oracle_tiny.json;
 % hog_svm_jitter_pieces_train.json (validation scores on ground-truth crops) for the final row
-Adding colour histograms to HOG raises accuracy from 85.0\% to 89.8\% (Table~\ref{tab:classical}) and cuts the share of crops given the wrong colour from 7.5\% to 1.8\%. The Nystr\"om-approximated RBF kernel is 2.3 points more accurate than a linear SVM, for which validation also picked $C=10$ over $C=1$. In one seeded run, 12-pixel cells get only eight more of the 3,207 validation crops right than 8-pixel ones but cut the feature vector from 4,316 to 1,832 dimensions.
+Adding colour histograms to HOG raises accuracy from 85.0\% to 89.8\% (Table~\ref{tab:svm_ablation}) and cuts the share of crops given the wrong colour from 7.5\% to 1.8\%. The Nystr\"om-approximated RBF kernel is 2.3 points more accurate than a linear SVM, for which validation also picked $C=10$ over $C=1$. In one seeded run, 12-pixel cells get only eight more of the 3,207 validation crops right than 8-pixel ones but cut the feature vector from 4,316 to 1,832 dimensions.
 
 % robustness_val_hog_svm_hog_svm.json, robustness_val_hog_svm_jitter_hog_svm_jitter.json
 % (sigma 0, predicted occupancy: accuracy 91.37 -> 90.88, mean recall 87.11 -> 86.20, the same
-% 0.5 and 0.9 drops as with ground-truth occupancy in Table 1);
+% 0.5 and 0.9 drops as with ground-truth occupancy in the ablation table);
 % integration_val_hough_hog_svm_hog_svm.json, integration_val_hough_hog_svm_jitter_hog_svm_jitter.json;
 % square widths (1200x800 renders) and package A's per-corner errors: ChessboardLocaliser rerun on the 146 val boards
 % (mean corner error 8.19 px as in the integration files; square centres mapped through the
@@ -30,7 +31,7 @@ Adding colour histograms to HOG raises accuracy from 85.0\% to 89.8\% (Table~\re
 % jitter relabelling recomputed from the train labels with the export seeds: 30 clean piece
 % cells become empty (12 onto empty squares, 18 off the board), 20 empty cells become pieces,
 % 9 change piece; 94,299 - 30 + 20 = 94,289
-As package A estimates the corners, we also ran both classifiers on validation boards with Gaussian noise on the ground-truth corners, counting piece accuracy on occupied squares the occupancy classifier also finds. At a 10.1-pixel mean corner error, piece accuracy without jittering falls from 91.4\% to 78.6\% (Fig.~\ref{fig:robustness}). We therefore re-cut every training board with corners jittered by Gaussian noise of standard deviation 8 pixels and labelled each new crop by the square under its centre; 30 crops slip off their piece and 20 from empty squares land on a piece, ten fewer in all. With exact corners this costs 0.5 points of accuracy and 0.9 of mean recall, but at a 10.1-pixel error piece accuracy is still 86.1\% and occupancy accuracy 98.5\% rather than 97.5\% without it. With package A's corners, piece accuracy rises from 88.1\% to 89.3\%, mean recall only from 84.4\% to 84.5\%, and misclassified squares fall from 3.6 to 3.3 per 64-square board, so we kept the augmentation. Package A's diamonds lie above both curves because corner error overstates how far its corners move the squares. Its errors are largest at the near corners, where squares are 91 pixels wide against 58 at the far edge, and partly cancel inside the board, so the square centres move 0.055 of a square on average, below the 0.063 under noise with a 5.0-pixel mean error.
+As the full pipeline uses estimated corners, we also ran both classifiers on validation boards with Gaussian noise on the ground-truth corners, counting piece accuracy on occupied squares the occupancy classifier also finds. At a 10.1-pixel mean corner error, piece accuracy without jittering falls from 91.4\% to 78.6\% (Fig.~\ref{fig:svm_robustness}). We therefore re-cut every training board with corners jittered by Gaussian noise of standard deviation 8 pixels and labelled each new crop by the square under its centre; 30 crops slip off their piece and 20 from empty squares land on a piece, ten fewer in all. With exact corners this costs 0.5 points of accuracy and 0.9 of mean recall, but at a 10.1-pixel error piece accuracy is still 86.1\% and occupancy accuracy 98.5\% rather than 97.5\% without it. With the localiser's corners, piece accuracy rises from 88.1\% to 89.3\%, mean recall only from 84.4\% to 84.5\%, and misclassified squares fall from 3.6 to 3.3 per 64-square board, so we kept the augmentation. The localiser's diamonds lie above both curves because corner error overstates how far its corners move the squares. Its errors are largest at the near corners, where squares are 91 pixels wide against 58 at the far edge, and partly cancel inside the board, so the square centres move 0.055 of a square on average, below the 0.063 under noise with a 5.0-pixel mean error.
 
 % tiny baseline: scripts/train_baseline.py defaults (16x16 occupancy and 16x32 piece images,
 % k=5, first 300 training boards = 19,200 occupancy and 6,393 piece crops, as k-NN keeps
@@ -40,10 +41,11 @@ As package A estimates the corners, we also ran both classifiers on validation b
 % test_oracle_hog_svm_jitter_hog_svm_jitter.json (both B classifiers chained);
 % per-class recall and error counts from the confusion matrix in test_oracle_oracle_hog_svm_jitter.json
 % (671 errors: 520 same colour wrong type, 116 wrong colour same type, 35 both).
-With settings fixed on validation, the final model reaches 99.3\% occupancy accuracy on the 342 test boards with ground-truth corners, against the tiny-image baseline's 89.1\%. Given ground-truth occupancy, it classifies 90.9\% of the 7,387 piece crops correctly, against the baseline's 68.5\%, with 86.5\% mean recall; without jittering, accuracy and mean recall are 91.6\% and 87.1\%. Of the 671 errors, 520 keep the colour, most often confusing queens with bishops, and 151 get the colour wrong, 85 of them pawns. Chaining both classifiers, package B labels 96.2\% of test squares correctly, misclassifying 2.4 per board; with ground-truth corners, this measures package B alone, not the full system.
+With settings fixed on validation, the final classifiers reach 99.3\% occupancy accuracy on the 342 test boards with ground-truth corners, against the tiny-image baseline's 89.1\%. Given ground-truth occupancy, the piece SVM classifies 90.9\% of the 7,387 piece crops correctly, against the baseline's 68.5\%, with 86.5\% mean recall; without jittering, its accuracy and mean recall are 91.6\% and 87.1\%. Of the 671 errors, 520 keep the colour, most often confusing queens with bishops, and 151 get the colour wrong, 85 of them pawns. Chained, the two classifiers label 96.2\% of test squares correctly, misclassifying 2.4 per board; with ground-truth corners, this measures the classifiers alone, not the full pipeline.
 % Once the full pipeline has been run once on the test set, add the result
 % with package A's corners here or in the joint results table.
 
+\providecommand{\toprule}{\hline}\providecommand{\midrule}{\hline}\providecommand{\bottomrule}{\hline}
 \begin{table}[t]
 \centering
 \footnotesize
@@ -63,12 +65,12 @@ HOG + LBP + colour & 91.1 & 86.8 \\
 \bottomrule
 \end{tabular}
 \caption{Piece classification on the 146 validation boards with ground-truth corners and occupancy, in \%. Indented rows modify HOG + LBP + colour. By default HOG uses 8-pixel cells and the SVM the Nystr\"om-approximated RBF kernel with $C=10$. The baseline is 5-NN on 16-pixel-wide tiny images from only the first 300 training boards, as $k$-NN stores every example.}
-\label{tab:classical}
+\label{tab:svm_ablation}
 \end{table}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.85\linewidth]{classical_robustness_val.pdf}
-\caption{Validation piece accuracy against mean corner error, with noisy ground-truth corners and occupancy predicted by package B; diamonds use package A's corners.}
-\label{fig:robustness}
+\caption{Validation piece accuracy against mean corner error, with noisy ground-truth corners and occupancy predicted by our SVM; diamonds use the localiser's corners.}
+\label{fig:svm_robustness}
 \end{figure}
