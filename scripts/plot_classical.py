@@ -9,7 +9,7 @@ Reads the result files in experiments/results/ and writes, next to them:
   ablation configuration, with the tiny-image baseline for reference
 * classical_robustness_val.pdf/.png -- piece accuracy on val as the board
   corners get noisier, for the plain and the jitter-trained SVM, with the
-  accuracy reached on package A's real corners marked
+  accuracy reached with the corners found by the localiser marked
 * with --failures: classical_failures_test.pdf/.png -- example test crops
   for the most common mistakes (needs the trained hog_svm model and the crops)
 
@@ -128,7 +128,7 @@ def robustness_figure() -> None:
                 marker="D", ms=5, color=colour, markeredgecolor="white", markeredgewidth=0.8,
                 linestyle="none")
     ax.plot([], [], marker="D", ms=5, color=MUTED, linestyle="none",
-            label="With package A's corners")
+            label="With the localiser's corners")
     ax.set_xlabel("Mean corner error (px)")
     ax.set_ylabel("Piece accuracy on val (%)")
     ax.set_xlim(-0.5, 17.5)

@@ -71,17 +71,20 @@ class FeatureExtractor:
     colour_grid: tuple[int, int] = (1, 1)
 
     def __post_init__(self) -> None:
+        """Check that every requested feature type exists."""
         unknown = set(self.features) - set(FEATURE_TYPES)
         if unknown or not self.features:
             raise ValueError(f"features must be a non-empty subset of {FEATURE_TYPES}")
         self.features = tuple(self.features)
 
     def _hog(self, grey: np.ndarray) -> np.ndarray:
+        """HOG: gradient orientation histograms on a dense grid of cells, L2-Hys block norm."""
         return hog(grey, orientations=self.hog_orientations,
                    pixels_per_cell=(self.hog_cell, self.hog_cell),
                    cells_per_block=(2, 2), block_norm="L2-Hys", feature_vector=True)
 
     def _lbp(self, grey: np.ndarray) -> np.ndarray:
+        """Uniform LBP code histograms, one per lbp_cell x lbp_cell cell, concatenated."""
         # "uniform" LBP has P + 2 distinct codes
         codes = local_binary_pattern(grey, self.lbp_points, self.lbp_radius, method="uniform")
         n_bins = self.lbp_points + 2
@@ -95,6 +98,7 @@ class FeatureExtractor:
         return np.concatenate(histograms)
 
     def _colour(self, bgr: np.ndarray) -> np.ndarray:
+        """HSV histograms, one per cell of colour_grid, so the vector also records where colours are."""
         hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
         ranges = (180, 256, 256)  # OpenCV hue is 0-179
         cols, rows = self.colour_grid
@@ -137,12 +141,14 @@ class BlockWeights(BaseEstimator, TransformerMixin):
         self.sizes = sizes
 
     def fit(self, X, y=None) -> "BlockWeights":
+        """Check that the block sizes cover every feature; nothing is learnt."""
         if sum(self.sizes) != X.shape[1]:
             raise ValueError(f"Block sizes {self.sizes} do not add up to {X.shape[1]} features")
         self.n_features_in_ = X.shape[1]
         return self
 
     def transform(self, X) -> np.ndarray:
+        """Scale each block by 1 / sqrt(its length)."""
         weights = np.concatenate([np.full(n, 1 / np.sqrt(n)) for n in self.sizes])
         return X * weights.astype(X.dtype)
 

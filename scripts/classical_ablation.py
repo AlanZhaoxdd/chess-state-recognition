@@ -69,6 +69,7 @@ def evaluate_on_val(task: str, classifier: SvmClassifier, samples: list) -> dict
 
 
 def main() -> None:
+    """Train every ablation setting, score it on the validation set and write the tables."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--task", choices=("occupancy", "pieces"), required=True)
     parser.add_argument("--max-boards", type=int, default=None,

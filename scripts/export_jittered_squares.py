@@ -33,6 +33,7 @@ from chessrec.pipeline import _truth_under_cells  # same labelling rule as evalu
 
 
 def save_png(path: Path, image: np.ndarray) -> None:
+    """Write a crop as PNG; imencode + tofile also works on non-ASCII paths."""
     ok, buffer = cv2.imencode(".png", image)  # cv2.imwrite fails on non-ASCII paths
     if not ok:
         raise OSError(f"Could not encode {path}")
@@ -70,6 +71,7 @@ def export_board(task: tuple[int, BoardSample, float, int, Path, Path]) -> tuple
 
 
 def main() -> None:
+    """Export jittered occupancy and piece crops for every board of the split."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--split", default="train")
     parser.add_argument("--sigma", type=float, default=8.0,
