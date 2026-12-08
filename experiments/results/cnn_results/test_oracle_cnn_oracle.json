@@ -1,0 +1,225 @@
+{
+  "boards": 342,
+  "localisation": {
+    "success_rate": 1.0,
+    "mean_corner_error_px": 0.0,
+    "tolerance_fraction_of_width": 0.01
+  },
+  "occupancy": {
+    "accuracy": 0.9997258771929824,
+    "precision": 0.9998645537044561,
+    "recall": 0.9993231352375795,
+    "confusion_true_rows": [
+      [
+        14500,
+        1
+      ],
+      [
+        5,
+        7382
+      ]
+    ]
+  },
+  "pieces": {
+    "accuracy": 1.0,
+    "mean_class_recall": 1.0,
+    "per_class_recall": {
+      "white_pawn": 1.0,
+      "white_knight": 1.0,
+      "white_bishop": 1.0,
+      "white_rook": 1.0,
+      "white_queen": 1.0,
+      "white_king": 1.0,
+      "black_pawn": 1.0,
+      "black_knight": 1.0,
+      "black_bishop": 1.0,
+      "black_rook": 1.0,
+      "black_queen": 1.0,
+      "black_king": 1.0
+    },
+    "confusion_true_rows": [
+      [
+        1897,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        336,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        379,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        511,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        223,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        342,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1899,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        345,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        382,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        506,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        220,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        342
+      ]
+    ]
+  },
+  "board": {
+    "square_accuracy": 0.9997258771929824,
+    "mean_errors_per_board": 0.017543859649122806,
+    "boards_no_error": 0.9824561403508771,
+    "boards_at_most_one_error": 1.0
+  },
+  "setup": {
+    "split": "test",
+    "localiser": "oracle",
+    "occupancy": "cnn",
+    "pieces": "oracle",
+    "skip": 0,
+    "limit": null
+  }
+}
