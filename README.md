@@ -114,17 +114,37 @@ Results are printed and saved to `experiments/runs/<name>.json`.
 3. Register it in `chessrec/registry.py`.
 4. Run `scripts/evaluate.py` with your name for that stage and `oracle` for the rest.
 
+### Package B: hand-crafted features + SVM
+
+The final model is `hog_svm_jitter`. Trained models are not committed, so retrain them first; they need the scikit-learn version pinned in `requirements.txt`.
+
+```bash
+python scripts/export_jittered_squares.py --split train --sigma 8 --copies 1   # extra crops cut with jittered corners
+python scripts/train_classical.py --task pieces --name hog_svm_jitter --features hog lbp colour --kernel nystroem --C 10 --hog-cell 12 --extra-squares-dir data/squares_jitter8
+python scripts/train_classical.py --task occupancy --name hog_svm_jitter --features hog lbp colour --kernel nystroem --C 10 --hog-cell 8 --max-boards 1000 --extra-squares-dir data/squares_jitter8
+python scripts/evaluate.py --occupancy hog_svm_jitter --pieces hog_svm_jitter   # add --split test for the test set
+python scripts/classical_ablation.py --task pieces                              # feature and kernel ablation on val
+python scripts/classical_ablation.py --task occupancy --max-boards 1000
+python scripts/classical_robustness.py --occupancy hog_svm_jitter --pieces hog_svm_jitter   # noisy corners on val
+python scripts/plot_classical.py --failures                                     # figures from experiments/results/
+```
+
+`hog_svm` uses the same settings without `--extra-squares-dir`. The defaults of `train_classical.py` train a plain HOG + linear SVM, so pass the options above.
+
 ## Lecture techniques used
 
 The report has to say which lecture techniques we use, so update this table when something is done.
 
 | Stage | Technique | Kind | Status |
 |---|---|---|---|
-| Board localisation | Gaussian filtering, Canny edges, Hough lines | Traditional CV | planned |
-| Board localisation | RANSAC, homography | Traditional CV | planned |
+| Board localisation | Gaussian filtering, Canny edges, Hough lines | Traditional CV | done (`localisation.py`) |
+| Board localisation | RANSAC, homography | Traditional CV | done (`localisation.py`) |
+| Board localisation | Agglomerative clustering of line directions, DBSCAN to merge duplicate lines | Self-study (not from lectures) | done (`localisation.py`) |
 | Square extraction | Perspective warp | Traditional CV | done (`geometry.py`) |
 | Occupancy / pieces | Tiny images + k-NN (baseline) | Feature extraction | done (`baselines.py`) |
-| Occupancy / pieces | HOG, LBP + SVM | Feature extraction | planned |
+| Occupancy / pieces | HSV colour histograms on a grid of cells, gradient orientation histograms (HOG) | Feature extraction | done (`classical.py`) |
+| Occupancy / pieces | SVM with RBF kernel, one-vs-rest for many classes | Classification (lectures) | done (`classical.py`) |
+| Occupancy / pieces | LBP texture histograms, Nyström kernel approximation, equal weight per feature type, class-balanced training, corner-jitter augmentation | Self-study (not from lectures) | done (`classical.py`) |
 | Occupancy / pieces | CNN (transfer learning) | Deep learning | planned |
 
 ## Working together
@@ -139,8 +159,8 @@ The report has to say which lecture techniques we use, so update this table when
 
 | Member | ECS ID | Main responsibility |
 |---|---|---|
-| | | Framework and integration |
-| | | A. Board localisation |
-| | | B. Hand-crafted features + SVM |
-| | | C. CNN classifiers |
+| Weixi Zhao | wz8g22 | Framework and integration |
+| Lingzhi Zhao | lz8g23 | A. Board localisation |
+| Zifan Yang | zy1d22 | B. Hand-crafted features + SVM |
+| Joshua Broadhurst | jjb2g24 | C. CNN classifiers |
 | | | D. Experiments and report |
