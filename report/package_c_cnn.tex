@@ -1,0 +1,63 @@
+% CNN classifiers (work package C), written for Section 4 of the group report.
+% Upload experiments/results/cnn_results/cnn_val_error.pdf next to the main .tex file.
+% Terms follow the group report: "the localiser" is package A, "the full pipeline" is A + C.
+% Every number comes from a file in experiments/results/cnn_results/ or, for the SVM
+% comparison, from package_b_classical.tex; the comment before each paragraph names the
+% sources. As in chessrec/evaluation.py, piece accuracy is measured on squares that are
+% occupied and were also predicted occupied.
+
+\subsection{Convolutional neural networks}
+
+% chessrec/cnn.py (build_backbone, ImageNetNormalise, train_augmentation: colour jitter
+% brightness/contrast 0.3, saturation 0.2, hue 0.02; translate 5%, scale 0.95-1.05;
+% horizontal flip for occupancy only); scripts/train_cnn.py defaults (AdamW, lr 3e-4,
+% weight decay 1e-4, batch 128, 8 epochs, linear warm-up over the first 10% of steps then
+% cosine decay to zero, unweighted cross-entropy, bfloat16); cnn_occupancy_history.json and
+% cnn_pieces_history.json (281,600 occupancy and 94,299 piece training crops)
+In the second version, both SVMs are replaced with a ResNet-18~\cite{he2016} pre-trained on ImageNet~\cite{deng2009}, using one network per task. Its 1,000-class output layer is replaced with a 2- or 12-class layer, and the entire network is then fine-tuned. Because ResNet ends with global average pooling, the crops keep their original sizes ($100\times100$ for occupancy and $200\times100$ for pieces) and only need to be normalised with the ImageNet channel statistics. Both networks are trained on all 4,400 training boards (281,600 occupancy and 94,299 piece crops) for 8 epochs using AdamW~\cite{loshchilov2019} (learning rate $3\times10^{-4}$, weight decay $10^{-4}$, batch size 128), with a linear warm-up over the first 10\% of steps followed by cosine decay~\cite{loshchilov2017}. We keep the epoch that achieves the highest validation accuracy. Unlike for the SVMs, the loss is not class-weighted. Training crops are given random changes in brightness, contrast, saturation and hue, as well as shifts of up to 5\% and scaling by 0.95--1.05. Occupancy crops are also flipped horizontally, whereas piece crops are not, because the mirroring in Section~\ref{sec:data} already makes every piece lean in the same direction.
+
+% val_oracle_cnn_oracle.json, val_oracle_oracle_cnn.json, val_oracle_cnn_cnn.json and the
+% _scratch and _noaug equivalents; val_oracle_oracle_cnn.json confusion matrix (one error,
+% white pawn predicted as black pawn); epoch 1 val piece accuracy 75.68% in
+% cnn_pieces_scratch_history.json vs 99.28% in cnn_pieces_history.json; training accuracy
+% 100.00% from epoch 6 (pieces) and 7 (occupancy) in the _noaug histories
+Using ground-truth corners, the CNNs correctly classify 99.96\% of validation occupancy crops and 99.97\% of piece crops (Table~\ref{tab:cnn_ablation}), with the only piece error being a white pawn misclassified as a black pawn. Without pre-training, piece accuracy after the first epoch is only 75.7\% compared to 99.3\% (Fig.~\ref{fig:cnn_curves}), and it finishes 0.2 percentage points lower. While this gap looks small per square, errors add up across 64 squares, meaning only 89.7\% of boards are completely correct compared to 96.6\%. Removing augmentation barely changes the validation results, but training accuracy reaches 100\%, which indicates that the network is memorising its training crops. Since the validation boards come from the same renderer, any real benefit from augmentation would only be expected when using estimated corners.
+
+% val_hough_cnn_cnn.json, val_hough_cnn_noaug_cnn_noaug.json (mean corner error 8.19 px;
+% boards with no error 97.3% / 93.2%, with at most one error 99.3% / 98.6%, mean errors
+% per board 0.29 / 0.34). 0.29 x 146 = 42 errors; 142 boards have none and 145 at most
+% one, so three boards have one error and one board about 39, more than the pieces on any
+% board, i.e. a misplaced grid. SVM figures from package_b_classical.tex.
+When using the localiser's corners (which have an 8.2~px mean error on validation), piece accuracy only drops from 99.97\% to 99.66\%, and 97.3\% of boards are still predicted without any errors. Out of the 0.29 misclassified squares per board, almost all occur on a single board where the localiser misplaces the grid. In comparison, the SVMs make 3.3 errors per board in this same setting. Without augmentation, the percentage of completely correct boards drops from 95.9\% to 93.2\%. This suggests that the random shifts and scaling serve a similar role to corner jitter for the SVMs without hurting accuracy on exact corners, although the difference only comes down to a few of the 146 boards.
+
+% test_oracle_cnn_oracle.json (occupancy confusion [[14500, 1], [5, 7382]]: 1 false
+% detection, 5 missed pieces); test_oracle_oracle_cnn.json (piece errors P->p, N->P, p->P);
+% test_oracle_cnn_cnn.json (99.96% of squares; 97.4% = 333 of 342 boards with no error and
+% 100% with at most one, so 9 errors on 9 boards); SVM test figures from package_b_classical.tex
+On the 342 test boards with ground-truth corners, the CNNs achieve 99.97\% occupancy accuracy, 99.96\% piece accuracy and 99.97\% mean recall, compared to 99.3\%, 90.9\% and 86.5\% for the SVMs. In total, only nine squares are misclassified: five occupied squares predicted as empty, one empty square predicted as occupied, and three pieces (a pawn of each colour and a white knight). Because these errors fall on nine different boards, 97.4\% of boards are classified completely accurately, compared to just 12.6\% for the SVMs. It should be noted, however, that all images show a single rendered chess set. Because of this, these results show how well the CNN separates the classes on this dataset rather than proving it would transfer to real photographs without fine-tuning~\cite{wolflein2021}.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+ & & & & \multicolumn{2}{c}{Boards, no error} \\
+\cmidrule(lr){5-6}
+CNN & Occ. acc. & Piece acc. & Mean rec. & GT & Loc. \\
+\midrule
+ResNet-18 (final) & 99.96 & 99.97 & 99.99 & 96.6 & 97.3 \\
+\quad no pre-training & 99.91 & 99.78 & 99.72 & 89.7 & 88.4 \\
+\quad no augmentation & 99.95 & 99.97 & 99.95 & 95.9 & 93.2 \\
+\bottomrule
+\end{tabular}
+\caption{Validation results (\%) for the CNNs. Accuracies are measured using ground-truth corners (and ground-truth occupancy for pieces). The last two columns show the percentage of the 146 boards with all 64 squares classified correctly, using ground-truth corners (GT) or the localiser's corners (Loc.).}
+\label{tab:cnn_ablation}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{cnn_val_error.pdf}
+\caption{Validation error (\%, log scale) per training epoch using ground-truth corners, comparing the final CNNs against the two ablations.}
+\label{fig:cnn_curves}
+\end{figure}
