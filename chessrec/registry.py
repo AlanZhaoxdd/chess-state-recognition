@@ -28,6 +28,12 @@ def _hog_svm(name: str, task: str):
     from chessrec.classical import SvmClassifier
     return SvmClassifier.load(MODELS_DIR / f"{name}_{task}.joblib")
 
+def _cnn(task: str, variant: str = ""):
+    """CNN trained by scripts/train_cnn.py; variant matches its --variant option."""
+    from chessrec.cnn import CNNClassifier  # imports PyTorch
+    suffix = f"_{variant}" if variant else ""
+    return CNNClassifier.load(MODELS_DIR / f"cnn_{task}{suffix}.pt")
+
 
 LOCALISERS: dict[str, Callable] = {
     "oracle": lambda: None,
@@ -40,6 +46,9 @@ OCCUPANCY_CLASSIFIERS: dict[str, Callable] = {
     "hog_svm": lambda: _hog_svm("hog_svm", "occupancy"),
     # trained with extra jittered-corner crops (scripts/export_jittered_squares.py)
     "hog_svm_jitter": lambda: _hog_svm("hog_svm_jitter", "occupancy"),
+    "cnn": lambda: _cnn("occupancy"),
+    "cnn_scratch": lambda: _cnn("occupancy", "scratch"),
+    "cnn_noaug": lambda: _cnn("occupancy", "noaug"),
 }
 
 PIECE_CLASSIFIERS: dict[str, Callable] = {
@@ -47,4 +56,7 @@ PIECE_CLASSIFIERS: dict[str, Callable] = {
     "tiny": lambda: _tiny("pieces"),
     "hog_svm": lambda: _hog_svm("hog_svm", "pieces"),
     "hog_svm_jitter": lambda: _hog_svm("hog_svm_jitter", "pieces"),
+    "cnn": lambda: _cnn("pieces"),
+    "cnn_scratch": lambda: _cnn("pieces", "scratch"),
+    "cnn_noaug": lambda: _cnn("pieces", "noaug"),
 }
