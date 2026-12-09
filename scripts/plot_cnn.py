@@ -15,7 +15,7 @@ on a linear scale the curves would sit on top of each other.
 
 Usage:
   python scripts/plot_cnn.py
-  python scripts/plot_cnn.py --split test --methods tiny hog_svm cnn
+  python scripts/plot_cnn.py --split test --methods tiny hog_svm_jitter cnn --table-only
   python scripts/plot_cnn.py --runs-dir experiments/runs   # quick look before copying
 """
 
@@ -37,6 +37,8 @@ from chessrec.fen import PIECE_SYMBOLS  # noqa: E402
 
 # committed results that the report cites: input JSON files and output figures
 RESULTS_DIR = config.ROOT / "experiments" / "results" / "cnn_results"
+# results of the other packages, read as a fallback for the results table
+SHARED_RESULTS_DIR = RESULTS_DIR.parent
 TASKS = ("occupancy", "pieces")
 
 # variant (train_cnn.py --variant) -> legend label; colours are assigned in this order
@@ -48,6 +50,7 @@ SERIES_STYLES = [("#257de0", "-", "o"), ("#f47230", "--", "s"), ("#00b894", ":",
 
 # evaluate.py method name -> row label in the results table
 METHOD_LABELS = {"tiny": "Tiny image + $k$-NN", "hog_svm": "HOG/LBP + SVM",
+                 "hog_svm_jitter": "HOG/LBP + SVM",
                  "cnn": "CNN (ResNet-18)", "cnn_scratch": "CNN, from scratch",
                  "cnn_noaug": "CNN, no augmentation"}
 
@@ -198,15 +201,24 @@ def results_table(runs_dir: Path, split: str, methods: list[str], out_dir: Path)
 
     Occupancy comes from <split>_oracle_<m>_oracle.json, pieces from
     <split>_oracle_oracle_<m>.json and whole-board numbers from
-    <split>_oracle_<m>_<m>.json (oracle localisation throughout).
+    <split>_oracle_<m>_<m>.json (oracle localisation throughout). Each file is
+    looked for in runs_dir first, then in experiments/results/, where the
+    other packages (tiny baseline, HOG/SVM) keep their results.
     """
+    def find(name: str) -> dict | None:
+        for folder in (runs_dir, SHARED_RESULTS_DIR):
+            summary = load_json(folder / name)
+            if summary is not None:
+                return summary
+        return None
+
     header = ["Method", "Occ. acc.", "Piece acc.", "Piece mean rec.",
               "Square acc.", "Boards, no error"]
     rows = []
     for method in methods:
-        occupancy = load_json(runs_dir / f"{split}_oracle_{method}_oracle.json")
-        pieces = load_json(runs_dir / f"{split}_oracle_oracle_{method}.json")
-        full = load_json(runs_dir / f"{split}_oracle_{method}_{method}.json")
+        occupancy = find(f"{split}_oracle_{method}_oracle.json")
+        pieces = find(f"{split}_oracle_oracle_{method}.json")
+        full = find(f"{split}_oracle_{method}_{method}.json")
         if not (occupancy or pieces or full):
             continue
 
@@ -262,7 +274,13 @@ def main() -> None:
                         help="evaluate.py method names for the results table")
     parser.add_argument("--confusion", default=None,
                         help="evaluate.py result to draw (default: <split>_oracle_oracle_cnn)")
+    parser.add_argument("--table-only", action="store_true",
+                        help="write only the results table, leave the figures as they are")
     args = parser.parse_args()
+
+    if args.table_only:
+        results_table(args.runs_dir, args.split, args.methods, args.out_dir)
+        return
 
     set_style()
     histories = load_histories(args.runs_dir, args.variants)
